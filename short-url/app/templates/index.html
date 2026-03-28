@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acortador de URLs</title>
+    <meta
+      name="description"
+      content="Acorta enlaces largos en un alias de 6 caracteres y lleva un contador de clics."
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-950 text-slate-100">
+    <div class="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(1200px_circle_at_20%_-10%,rgba(56,189,248,0.25),transparent_55%),radial-gradient(900px_circle_at_90%_20%,rgba(167,139,250,0.22),transparent_55%),radial-gradient(800px_circle_at_50%_110%,rgba(34,197,94,0.12),transparent_55%)]"></div>
+
+    <main class="mx-auto flex min-h-screen max-w-3xl flex-col px-4 py-14 sm:px-6 lg:px-8">
+      <header class="mb-10">
+        <p class="text-sm font-medium text-sky-300/90">FastAPI + SQLite + Tailwind</p>
+        <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Acortador de URLs</h1>
+        <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300/90 sm:text-base">
+          Pega una URL larga, genera un alias aleatorio de 6 caracteres y comparte el enlace corto. Cada visita incrementa un
+          contador de clics.
+        </p>
+      </header>
+
+      <section class="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-black/30 backdrop-blur">
+        <form id="shorten-form" class="space-y-4">
+          <label for="url-input" class="block text-sm font-medium text-slate-200">URL a acortar</label>
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <input
+              id="url-input"
+              name="url"
+              type="url"
+              inputmode="url"
+              autocomplete="url"
+              placeholder="https://ejemplo.com/ruta/larga"
+              class="w-full rounded-xl border border-white/10 bg-slate-950/40 px-4 py-3 text-sm text-slate-100 outline-none ring-0 transition placeholder:text-slate-500 focus:border-sky-400/60 focus:ring-2 focus:ring-sky-400/30"
+              required
+            />
+            <button
+              type="submit"
+              id="submit-btn"
+              class="inline-flex items-center justify-center rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:bg-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-300/40 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Acortar
+            </button>
+          </div>
+          <p id="hint" class="text-xs text-slate-400">Se valida el formato de URL (incluye esquema http/https).</p>
+
+          <details class="group rounded-xl border border-white/10 bg-slate-950/30">
+            <summary
+              class="cursor-pointer list-none px-4 py-3 text-sm font-medium text-slate-200 marker:content-none [&::-webkit-details-marker]:hidden"
+            >
+              <span class="flex items-center justify-between gap-3">
+                <span>Avanzado</span>
+                <span class="text-xs font-normal text-slate-400 group-open:hidden">Mostrar opciones</span>
+                <span class="hidden text-xs font-normal text-slate-400 group-open:inline">Ocultar</span>
+              </span>
+            </summary>
+            <div class="space-y-4 border-t border-white/10 px-4 py-4">
+              <div>
+                <label for="custom-alias" class="block text-sm font-medium text-slate-200">Alias personalizado (opcional)</label>
+                <input
+                  id="custom-alias"
+                  name="custom_alias"
+                  type="text"
+                  inputmode="text"
+                  autocapitalize="off"
+                  autocomplete="off"
+                  maxlength="16"
+                  placeholder="mi-enlace"
+                  class="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/40 px-4 py-3 text-sm text-slate-100 outline-none ring-0 transition placeholder:text-slate-500 focus:border-violet-400/60 focus:ring-2 focus:ring-violet-400/30"
+                />
+                <p class="mt-2 text-xs text-slate-500">3-16 caracteres: letras y numeros. Si lo dejas vacio, se genera uno aleatorio de 6.</p>
+              </div>
+
+              <div class="rounded-xl border border-white/10 bg-white/5 p-4">
+                <label class="flex cursor-pointer items-start gap-3">
+                  <input
+                    id="temp-enabled"
+                    name="temp_enabled"
+                    type="checkbox"
+                    class="mt-1 h-4 w-4 rounded border-white/20 bg-slate-950 text-sky-500 focus:ring-sky-400/40"
+                  />
+                  <span class="text-sm leading-relaxed text-slate-200">
+                    Enlace temporal
+                    <span class="mt-1 block text-xs font-normal text-slate-400">Despues del plazo, el alias deja de redirigir.</span>
+                  </span>
+                </label>
+                <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <label for="temp-hours" class="text-xs font-medium text-slate-300">Validez (horas)</label>
+                  <input
+                    id="temp-hours"
+                    name="temp_hours"
+                    type="number"
+                    min="1"
+                    max="8760"
+                    value="24"
+                    disabled
+                    class="w-full rounded-xl border border-white/10 bg-slate-950/40 px-4 py-2 text-sm text-slate-100 outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-[140px]"
+                  />
+                </div>
+              </div>
+            </div>
+          </details>
+        </form>
+
+        <div id="result" class="mt-6 hidden rounded-xl border border-emerald-400/15 bg-emerald-400/5 p-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-emerald-200/90">Enlace corto</p>
+              <p id="short-url" class="mt-1 break-all text-sm font-semibold text-emerald-100"></p>
+              <p class="mt-3 text-xs text-slate-300/90">
+                Original:
+                <span id="original-url" class="break-all text-slate-200"></span>
+              </p>
+              <p id="expires-wrap" class="mt-3 hidden text-xs text-amber-200/90">
+                Expira:
+                <span id="expires-at" class="font-medium text-amber-100"></span>
+              </p>
+            </div>
+            <div class="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+              <button
+                id="copy-btn"
+                type="button"
+                class="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+              >
+                Copiar
+              </button>
+              <div class="flex flex-col items-stretch gap-2 sm:items-end">
+                <p class="text-right text-xs text-slate-400">
+                  Clics:
+                  <span id="click-count" class="font-semibold text-slate-200">0</span>
+                </p>
+                <button
+                  id="refresh-clicks-btn"
+                  type="button"
+                  class="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+                >
+                  Actualizar clics
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="error" class="mt-6 hidden rounded-xl border border-rose-400/20 bg-rose-400/5 p-4 text-sm text-rose-100"></div>
+      </section>
+
+      <footer class="mt-auto pt-10 text-xs text-slate-500">
+        Tip: el alias es aleatorio (A-Z, a-z, 0-9). La redireccion ocurre en <span class="font-mono">/{alias}</span>.
+      </footer>
+    </main>
+
+    <script src="/static/js/app.js" defer></script>
+  </body>
+</html>
